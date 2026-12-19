@@ -4,7 +4,7 @@ name: rtldavis
 arch: ${GOARCH}
 platform: linux
 version: ${VERSION}
-version_schema: none
+version_schema: semver
 release: "1"
 section: hamradio
 priority: optional
@@ -17,6 +17,7 @@ homepage: https://github.com/nathanmsmith/rtldavis
 license: GPL-3.0-or-later
 
 depends:
+  - ca-certificates
   - librtlsdr0
 
 contents:
@@ -38,8 +39,7 @@ contents:
       mode: 0600
 
   - src: packaging/rtldavis-blacklist.conf
-    dst: /etc/modprobe.d/rtldavis-blacklist.conf
-    type: config|noreplace
+    dst: /usr/lib/modprobe.d/rtldavis-blacklist.conf
     file_info:
       mode: 0644
 

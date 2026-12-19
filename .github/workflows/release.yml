@@ -42,8 +42,8 @@ jobs:
         if [ "$GITHUB_REF_TYPE" = "tag" ]; then
           VERSION="${GITHUB_REF_NAME#v}"
         else
-          # ~ sorts below any release, so PR builds never block an upgrade
-          VERSION="0.0.0~git$(echo "$GITHUB_SHA" | cut -c1-7)"
+          # nFPM maps the SemVer prerelease separator to Debian's ~.
+          VERSION="0.0.0-git$(echo "$GITHUB_SHA" | cut -c1-7)"
         fi
         echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
@@ -102,16 +102,24 @@ jobs:
     - name: Check installation
       run: |
         rtldavis -version
+        test -s /etc/ssl/certs/ca-certificates.crt
         id rtldavis
         id -nG rtldavis | grep -qw plugdev
         test -f /usr/lib/systemd/system/rtldavis.service
         test "$(stat -c %a /etc/default/rtldavis)" = 600
-        test -f /etc/modprobe.d/rtldavis-blacklist.conf
+        test -f /usr/lib/modprobe.d/rtldavis-blacklist.conf
+
+    - name: Check prerelease ordering
+      if: github.event_name == 'pull_request'
+      run: |
+        version=$(dpkg-query -W -f='${Version}' rtldavis)
+        dpkg --compare-versions "$version" lt 0.0.0-1
 
     - name: Remove package
       run: |
         apt-get remove -y rtldavis
         test ! -e /usr/bin/rtldavis
+        test ! -e /usr/lib/modprobe.d/rtldavis-blacklist.conf
 
   release:
     name: Publish GitHub release
