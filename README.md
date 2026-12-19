@@ -11,24 +11,46 @@ Luc wrote [https://github.com/lheijst/weewx-rtldavis](weewx-rtldavis)
 which is in Python and operates as a weewx driver to update a weewx
 database.
 
-mdickers47's change was to adapt the packet parsing code from
-weewx-rtldavis into the go binary. He also has code to upload data to a Graphite server.
-It will be written as one data point per line, where each data point is three columns, which are metric name, value, and UNIX timestamp:
+mdickers47's change was to adapt the packet parsing code from weewx-rtldavis
+into the go binary. He also has code to upload data to a Graphite server.
 
-```
-wx.davis.windspeed_raw 0 1703133526
-wx.davis.winddir 143.74 1703133526
-wx.davis.windspeed 0.00 1703133526
-wx.davis.temp 50.20 1703133526
-```
-
-You can also write the decoded weather data to stdout with the option `-gs -`.  
-
-My change will to be to upload data to a server using HTTP and JSON. For my uses, this will be a Rails server hosted on a VPS.
+My change is to upload data to a server using HTTP and JSON. This is an Elixir
+server hosted on a VPS.
 
 Tested and used on a Davis Vantage Vue. Installed on macOS, using go 1.24.0.
 
 ## Installation
+
+### Debian (Trixie)
+
+Download the `.deb` for your architecture (amd64 or arm64) from the
+[latest release](https://github.com/nathanmsmith/rtldavis/releases/latest), then:
+
+```
+sudo apt install ./rtldavis_*.deb
+```
+
+This installs a `rtldavis` systemd service, which is not enabled by default. To set it up:
+
+1. Edit `/etc/default/rtldavis` with your flags and API key, e.g.:
+
+   ```
+   RTLDAVIS_ARGS="-tf US -tr 1 -gs https://example.com/api/weather"
+   RTLDAVIS_API_KEY=your-api-key
+   ```
+
+2. Reboot.
+3. Run `sudo systemctl enable --now rtldavis`. `rtldavis` will now start when
+   the computer boots up.
+
+Logs are available with `journalctl -u rtldavis -f`.
+
+### Releasing
+
+Push a semver tag such as `v0.1.0`. The workflow in `.github/workflows/release.yml` builds and
+smoke-tests the `.deb`s, then publishes them to a GitHub release.
+
+### macOS
 
 ```
 brew install librtlsdr
@@ -46,13 +68,13 @@ Available command-line flags are as follows:
 Usage of rtldavis:
 
   -tr [transmitters]
-    	code of the stations to listen for: 
+    	code of the stations to listen for:
         tr1=1 tr2=2 tr3=4 tr4=8 tr5=16 tr6=32 tr7=64 tr8=128
         or the Davis syntax (first transmitter ID has value 0):
         ID 0=1 ID 1=2 ID 2=4 ID 3=8 ID 4=16 ID 5=32 ID 6=64 ID 7=128
         When two or more transmitters are combined, add the numbers.
         Example: ID0 and ID2 combined is 1 + 4 => -tr 5
-        
+
         Default = -tr 1 (ID 0)
 
   -tf [tranceiver frequencies]
@@ -63,22 +85,22 @@ Usage of rtldavis:
         In case a lot of messages are missed we might try to use the -ex parameter, like -ex 200
         Note: A negative value will probably lead to message loss
         Default = -ex 0
- 
+
   -fc [frequency correction in Hz for all channels]
         Default = -fc 0
-        
+
   -ppm [frequency correction of rtl dongle in ppm]
         Default = -ppm 0
-        
+
   -maxmissed [max missed-packets-in-a-row before new init]
-        Normally you should set this parameter to 4 (-maxmissed 4). 
-        During testing of new hardware it may be handy (for US equipment) to leave the default value of 51. 
-        The program hops along all channels and present information about each individual channel. 
+        Normally you should set this parameter to 4 (-maxmissed 4).
+        During testing of new hardware it may be handy (for US equipment) to leave the default value of 51.
+        The program hops along all channels and present information about each individual channel.
         Default = -maxmissed 51
-        
+
   -u [log undefined signals]
-        The program can pick up (i.e. reveive) messages from undefined transmitters, e.g. from a weather 
-        station near-by. De messages are discarded, but you may want to see on which channels they are 
+        The program can pick up (i.e. reveive) messages from undefined transmitters, e.g. from a weather
+        station near-by. De messages are discarded, but you may want to see on which channels they are
         received and how many.
         Default = -u false
 ```
