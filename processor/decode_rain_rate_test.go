@@ -62,6 +62,62 @@ func TestDecodeRainRate1022Seconds(t *testing.T) {
 	assert.Equal(t, float32(1022), seconds)
 }
 
+func TestDecodeRainRateDryInSixteenths(t *testing.T) {
+	message := createMessage([]byte{0x50, 0, 0, 0xff, 0x30})
+
+	seconds, err := DecodeRainRate(message)
+	assert.NoError(t, err)
+	assert.Zero(t, seconds)
+}
+
+func TestDecodeRainRateMinimumIntervalInSixteenths(t *testing.T) {
+	message := createMessage([]byte{0x50, 0, 0, 0x01, 0x00})
+
+	seconds, err := DecodeRainRate(message)
+	assert.NoError(t, err)
+	assert.Equal(t, float32(0.0625), seconds)
+}
+
+func TestDecodeRainRateMinimumIntervalInSeconds(t *testing.T) {
+	message := createMessage([]byte{0x50, 0, 0, 0x01, 0x40})
+
+	seconds, err := DecodeRainRate(message)
+	assert.NoError(t, err)
+	assert.Equal(t, float32(1), seconds)
+}
+
+func TestDecodeRainRateMaximumIntervalInSixteenths(t *testing.T) {
+	message := createMessage([]byte{0x50, 0, 0, 0xfe, 0x30})
+
+	seconds, err := DecodeRainRate(message)
+	assert.NoError(t, err)
+	assert.Equal(t, float32(63.875), seconds)
+}
+
+func TestDecodeRainRate512Seconds(t *testing.T) {
+	message := createMessage([]byte{0x50, 0, 0, 0, 0x60})
+
+	seconds, err := DecodeRainRate(message)
+	assert.NoError(t, err)
+	assert.Equal(t, float32(512), seconds)
+}
+
+func TestDecodeRainRate768Seconds(t *testing.T) {
+	message := createMessage([]byte{0x50, 0, 0, 0, 0x70})
+
+	seconds, err := DecodeRainRate(message)
+	assert.NoError(t, err)
+	assert.Equal(t, float32(768), seconds)
+}
+
+func TestDecodeRainRateIgnoresUnusedBitsInByte4(t *testing.T) {
+	message := createMessage([]byte{0x50, 0, 0, 0x01, 0xcf})
+
+	seconds, err := DecodeRainRate(message)
+	assert.NoError(t, err)
+	assert.Equal(t, float32(1), seconds)
+}
+
 func TestDecodeRainRateZeroIntervalInSeconds(t *testing.T) {
 	message := createMessage([]byte{0x50, 0, 0, 0, 0x40})
 
