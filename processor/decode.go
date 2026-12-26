@@ -31,3 +31,9 @@ func GetMessageType(m protocol.Message) byte {
 func powerCounts(m protocol.Message) uint16 {
 	return uint16(m.Data[3])<<2 | uint16(m.Data[4]>>6)
 }
+
+// The Vue supercapacitor and solar panel use 300 counts per volt.
+// Applying that scale to the backup battery is provisional. See PACKET_ANALYSIS.md.
+func powerVoltage(raw uint16) float32 {
+	return float32(raw) / 300.0
+}

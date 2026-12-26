@@ -38,32 +38,34 @@ N = b[3] + ((b[4] & 0x30) << 4)
 | `A` | `a0 00 e6 82 2b 00 cd 7d` | Relative humidity, `N / 10` = 64.2%. |
 | `E` | `e0 00 ec 1f 01 0e fd 4d` | Rain tips, `b[3] & 0x7F` = 31. Wraps 127 → 0. Delta = `(new - old + 128) % 128`. |
 
-**Power.** Type `2` reports `supercapacitor.voltage` in volts. Type `3` reports
-`backup_battery.raw_counts` using `P`. No voltage or charge percentage is
-inferred from the count. Each packet carries its own backup battery warning
-in header bit 3.
+**Power.** Type `3` reports `P` as `backup_battery.raw_counts` and estimates
+`backup_battery.voltage` as `P / 300.0` volts. This provisionally uses the
+same scale as the supercapacitor (type `2`) and solar panel (type `7`).
+Each packet's low-battery warning comes directly from header bit 3.
 
 | Previous JSON field | Current JSON field | Meaning |
 |---|---|---|
 | `battery.voltage` | `supercapacitor.voltage` | Supercapacitor voltage |
 | `battery.is_low` | `supercapacitor.backup_battery_low` | Backup battery warning at the time of the type `2` reading |
+| — | `backup_battery.voltage` | Estimated backup battery voltage |
+| — | `backup_battery.raw_counts` | Original 10-bit reading |
 | — | `backup_battery.is_low` | Backup battery warning at the time of the type `3` reading |
 
 Both type `3` packets in `sample-log.txt` pass CRC and are 51.25 s apart.
 At 19:11:28 bytes 3–4 were `fd 03` and at 19:12:19 they were `fd 01`.
-Both give 1,012 counts while the surrounding type `2` readings fell from 744
-to 742. In the longer log, all 59 isolated type `3` dips of ≥10 counts coincided
-with near-minimum supercapacitor readings (308–309).
+Both give 1,012 counts (about 3.373 V) while the surrounding type `2` readings
+fell from 744 to 742. In the longer log, all 59 isolated type `3` dips of ≥10
+counts coincided with near-minimum supercapacitor readings (308–309).
 
 The [WeatherLink sensor catalog](https://weatherlink.github.io/v2-api/interactive-sensor-catalog)
 lists separate battery, supercapacitor and solar panel voltages for the Vue
 (sensor 37, record 23). It gives no radio packet mapping. The
 [WeeWX driver](https://github.com/lheijst/weewx-rtldavis/blob/master/bin/user/rtldavis.py#L1021-L1042)
 leaves type `3` unidentified, so the battery interpretation remains provisional.
-The 300 counts/V used for types `2` and `7` is unverified for type `3`.
+The voltage scale still needs verification against a measured battery voltage.
 An [independent Vue capture](https://github.com/ypodim/davis-vue-rfm95/blob/main/logs/afc-first-contact.log)
-reports bytes 3–4 as `ff c3` for type `3`. We retain the raw `0x3ff` until
-we know whether it indicates a missing reading or a full-scale measurement.
+reports bytes 3–4 as `ff c3` for type `3`. We report all 1,023 counts
+(`0x3ff`, estimated 3.41 V), though this code may indicate a missing reading.
 
 **Rain.** Only `N == 1023` means no rain (`50 00 ec ff 71 0c 8e cb`).
 If `b[4] & 0x40` is set, seconds = `N`. Otherwise seconds = `N / 16`

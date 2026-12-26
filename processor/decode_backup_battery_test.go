@@ -13,15 +13,17 @@ func TestDecodeBackupBattery(t *testing.T) {
 		name   string
 		packet []byte
 		counts uint16
+		volts  float32
 	}{
-		{"sample-log.txt 19:11:28", []byte{0x30, 0x05, 0x9f, 0xfd, 0x03, 0x88, 0xfa, 0x7a}, 1012},
-		{"sample-log.txt 19:12:19", []byte{0x30, 0x02, 0xa7, 0xfd, 0x01, 0x8c, 0x12, 0x62}, 1012},
-		{"packet analysis", []byte{0x30, 0x00, 0xec, 0xfd, 0x01, 0x89, 0x76, 0xc7}, 1012},
-		{"unused bits", []byte{0x30, 0, 0, 0, 0x3f}, 0},
-		{"one count", []byte{0x30, 0, 0, 0, 0x40}, 1},
-		{"low flag and transmitter ID", []byte{0x3f, 0, 0, 0x80, 0xbf}, 514},
+		{"sample-log.txt 19:11:28", []byte{0x30, 0x05, 0x9f, 0xfd, 0x03, 0x88, 0xfa, 0x7a}, 1012, 1012.0 / 300},
+		{"sample-log.txt 19:12:19", []byte{0x30, 0x02, 0xa7, 0xfd, 0x01, 0x8c, 0x12, 0x62}, 1012, 1012.0 / 300},
+		{"packet analysis", []byte{0x30, 0x00, 0xec, 0xfd, 0x01, 0x89, 0x76, 0xc7}, 1012, 1012.0 / 300},
+		{"unused bits", []byte{0x30, 0, 0, 0, 0x3f}, 0, 0},
+		{"one count", []byte{0x30, 0, 0, 0, 0x40}, 1, 1.0 / 300},
+		{"low flag and transmitter ID", []byte{0x3f, 0, 0, 0x80, 0xbf}, 514, 514.0 / 300},
+		{"nominal voltage", []byte{0x30, 0, 0, 0xe1, 0}, 900, 3.0},
 		// Bytes 3 and 4 from davis-vue-rfm95/logs/afc-first-contact.log.
-		{"all ten bits set", []byte{0x33, 0, 0, 0xff, 0xc3}, 1023},
+		{"all ten bits set", []byte{0x33, 0, 0, 0xff, 0xc3}, 1023, 3.41},
 	}
 
 	for _, tt := range tests {
@@ -29,6 +31,7 @@ func TestDecodeBackupBattery(t *testing.T) {
 			counts, err := DecodeBackupBattery(createMessage(tt.packet))
 			require.NoError(t, err)
 			assert.Equal(t, tt.counts, counts)
+			assert.Equal(t, tt.volts, powerVoltage(counts))
 		})
 	}
 }

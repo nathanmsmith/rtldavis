@@ -59,6 +59,7 @@ type SupercapacitorDatum struct {
 }
 
 type BackupBatteryDatum struct {
+	Voltage    float32   `json:"voltage"` // Estimated from the raw count.
 	RawCounts  uint16    `json:"raw_counts"`
 	IsLow      bool      `json:"is_low"`
 	ReceivedAt time.Time `json:"received_at"`
@@ -181,13 +182,15 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 	case 0x03:
 		counts, err := DecodeBackupBattery(message)
 		if err == nil {
+			voltage := powerVoltage(counts)
 			wp.data.BackupBattery = &BackupBatteryDatum{
+				Voltage:    voltage,
 				RawCounts:  counts,
 				IsLow:      message.BatteryLow,
 				ReceivedAt: message.ReceivedAt,
 				RawMessage: bytesToSpacedHex(message.Data),
 			}
-			slog.Info("Saved probable backup battery reading", "raw_counts", counts, "backup_battery_low", message.BatteryLow)
+			slog.Info("Saved probable backup battery reading", "voltage", voltage, "raw_counts", counts, "backup_battery_low", message.BatteryLow)
 		} else {
 			slog.Error("Could not decode backup battery reading", "error", err)
 		}

@@ -36,5 +36,5 @@ func DecodeSupercapacitor(m protocol.Message) (float32, error) {
 		return -1, errors.New("no sensor")
 	}
 
-	return float32(raw) / 300.0, nil
+	return powerVoltage(raw), nil
 }
