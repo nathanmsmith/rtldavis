@@ -3,20 +3,8 @@ package processor
 import (
 	"testing"
 
-	"github.com/nathanmsmith/rtldavis/dsp"
-	"github.com/nathanmsmith/rtldavis/protocol"
 	"github.com/stretchr/testify/assert"
 )
-
-func createMessage(data []byte) protocol.Message {
-	return protocol.Message{
-		Packet: dsp.Packet{
-			Idx:  0,
-			Data: data,
-		},
-		ID: 0,
-	}
-}
 
 func TestDecodeTemperatureInvalidMessage(t *testing.T) {
 	message := createMessage([]byte{0xA0, 0x00, 0x00, 0xC9, 0x3D, 0x00, 0x2A, 0x87})

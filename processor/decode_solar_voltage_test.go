@@ -3,8 +3,6 @@ package processor
 import (
 	"testing"
 
-	"github.com/nathanmsmith/rtldavis/dsp"
-	"github.com/nathanmsmith/rtldavis/protocol"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -34,8 +32,7 @@ func TestDecodeSolarVoltage(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			message := protocol.Message{Packet: dsp.Packet{Data: tt.packet}}
-			voltage, err := DecodeSolarVoltage(message)
+			voltage, err := DecodeSolarVoltage(createMessage(tt.packet))
 
 			assert.NoError(t, err)
 			assert.Equal(t, tt.expected, voltage)
@@ -45,8 +42,7 @@ func TestDecodeSolarVoltage(t *testing.T) {
 
 func TestDecodeSolarVoltageNoSensor(t *testing.T) {
 	for _, byte4 := range []byte{0xc0, 0xff} {
-		packet := []byte{0x70, 0, 0, 0xff, byte4}
-		message := protocol.Message{Packet: dsp.Packet{Data: packet}}
+		message := createMessage([]byte{0x70, 0, 0, 0xff, byte4})
 		voltage, err := DecodeSolarVoltage(message)
 
 		assert.EqualError(t, err, "no sensor", "byte 4 = 0x%02x", byte4)
@@ -55,8 +51,7 @@ func TestDecodeSolarVoltageNoSensor(t *testing.T) {
 }
 
 func TestDecodeSolarVoltageInvalidMessage(t *testing.T) {
-	packet := []byte{0x20, 0, 0, 0xff, 0xc0}
-	message := protocol.Message{Packet: dsp.Packet{Data: packet}}
+	message := createMessage([]byte{0x20, 0, 0, 0xff, 0xc0})
 	voltage, err := DecodeSolarVoltage(message)
 
 	assert.EqualError(t, err, "message does not have solar voltage reading")
