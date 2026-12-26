@@ -31,7 +31,7 @@ func TestDecodeBackupBattery(t *testing.T) {
 			counts, err := DecodeBackupBattery(createMessage(tt.packet))
 			require.NoError(t, err)
 			assert.Equal(t, tt.counts, counts)
-			assert.Equal(t, tt.volts, powerVoltage(counts))
+			assert.Equal(t, tt.volts, float32(counts)/300.0)
 		})
 	}
 }

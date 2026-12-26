@@ -182,7 +182,8 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 	case 0x03:
 		counts, err := DecodeBackupBattery(message)
 		if err == nil {
-			voltage := powerVoltage(counts)
+			// Applying the Vue power scale to the backup battery is provisional. See PACKET_ANALYSIS.md.
+			voltage := float32(counts) / 300.0
 			wp.data.BackupBattery = &BackupBatteryDatum{
 				Voltage:    voltage,
 				RawCounts:  counts,
