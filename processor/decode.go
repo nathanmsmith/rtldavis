@@ -27,11 +27,6 @@ func GetMessageType(m protocol.Message) byte {
 	return (m.Data[0] >> 4) & 0x0F
 }
 
-// Vue power messages use byte 3 and the two most significant bits of byte 4.
-func powerCounts(m protocol.Message) uint16 {
-	return uint16(m.Data[3])<<2 | uint16(m.Data[4]>>6)
-}
-
 // The Vue supercapacitor and solar panel use 300 counts per volt.
 // Applying that scale to the backup battery is provisional. See PACKET_ANALYSIS.md.
 func powerVoltage(raw uint16) float32 {

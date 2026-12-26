@@ -16,5 +16,5 @@ func DecodeBackupBattery(m protocol.Message) (uint16, error) {
 		return 0, errors.New("message does not have a backup battery reading")
 	}
 
-	return powerCounts(m), nil
+	return uint16(m.Data[3])<<2 | uint16(m.Data[4]>>6), nil
 }
