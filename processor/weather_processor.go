@@ -173,7 +173,7 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 			}
 			slog.Info("Saved rain rate data, will send soon", "inchesPerHour", inchesPerHour)
 		} else {
-			slog.Error("Could not decode temperature from packet", "error", err)
+			slog.Error("Could not decode rain rate from packet", "error", err)
 		}
 
 	case 0x06:
