@@ -58,7 +58,7 @@ type SupercapacitorDatum struct {
 }
 
 type BackupBatteryDatum struct {
-	Voltage    float32   `json:"voltage"` // Estimated from the raw count.
+	Voltage    float32   `json:"voltage"`
 	IsLow      bool      `json:"is_low"`
 	ReceivedAt time.Time `json:"received_at"`
 	RawMessage string    `json:"raw_message"`
@@ -79,7 +79,7 @@ type WeatherDatum struct {
 	Humidity    *HumidityDatum    `json:"humidity"`
 
 	Supercapacitor *SupercapacitorDatum `json:"supercapacitor"`
-	BackupBattery  *BackupBatteryDatum  `json:"backup_battery,omitempty"`
+	BackupBattery  *BackupBatteryDatum  `json:"backup_battery"`
 	Solar          *SolarDatum          `json:"solar"`
 
 	SentAt time.Time `json:"sent_at"`
