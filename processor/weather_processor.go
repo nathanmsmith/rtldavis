@@ -52,15 +52,13 @@ type RainfallDatum struct {
 }
 
 type SupercapacitorDatum struct {
-	Voltage          float32   `json:"voltage"`
-	BackupBatteryLow bool      `json:"backup_battery_low"`
-	ReceivedAt       time.Time `json:"received_at"`
-	RawMessage       string    `json:"raw_message"`
+	Voltage    float32   `json:"voltage"`
+	ReceivedAt time.Time `json:"received_at"`
+	RawMessage string    `json:"raw_message"`
 }
 
 type BackupBatteryDatum struct {
 	Voltage    float32   `json:"voltage"` // Estimated from the raw count.
-	RawCounts  uint16    `json:"raw_counts"`
 	IsLow      bool      `json:"is_low"`
 	ReceivedAt time.Time `json:"received_at"`
 	RawMessage string    `json:"raw_message"`
@@ -169,10 +167,9 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 		voltage, err := DecodeSupercapacitor(message)
 		if err == nil {
 			wp.data.Supercapacitor = &SupercapacitorDatum{
-				Voltage:          voltage,
-				BackupBatteryLow: message.BatteryLow,
-				ReceivedAt:       message.ReceivedAt,
-				RawMessage:       bytesToSpacedHex(message.Data),
+				Voltage:    voltage,
+				ReceivedAt: message.ReceivedAt,
+				RawMessage: bytesToSpacedHex(message.Data),
 			}
 			slog.Info("Saved supercapacitor reading", "voltage", voltage, "backup_battery_low", message.BatteryLow)
 		} else {
@@ -394,24 +391,3 @@ func (bp *WeatherProcessor) Stop() {
 		transport.CloseIdleConnections()
 	}
 }
-
-// func main() {
-// 	// Example usage
-// 	processor := NewBatchProcessor(
-// 		"http://example.com/api/batch",
-// 		5*time.Second, // Send every 5 seconds
-// 		100,           // or when batch size reaches 100
-// 	)
-//
-// 	// Example of adding messages
-// 	go func() {
-// 		for i := 0; i < 1000; i++ {
-// 			processor.AddMessage("test message")
-// 			time.Sleep(100 * time.Millisecond)
-// 		}
-// 	}()
-//
-// 	// Run for a minute then stop
-// 	time.Sleep(1 * time.Minute)
-// 	processor.Stop()
-// }
