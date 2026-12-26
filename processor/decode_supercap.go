@@ -34,7 +34,10 @@ func DecodeSupercap(m protocol.Message) (float32, error) {
 		return -1, errors.New("message does not have supercap")
 	}
 
-	voltage := float32((m.Data[3]<<2)|((m.Data[4]&0xC0)>>6)) / 300.0
+	raw := (uint16(m.Data[3]) << 2) | uint16(m.Data[4]>>6)
+	if raw == 0x3FF {
+		return -1, errors.New("no sensor")
+	}
 
-	return voltage, nil
+	return float32(raw) / 300.0, nil
 }

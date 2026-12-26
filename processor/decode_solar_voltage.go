@@ -28,10 +28,10 @@ func DecodeSolarVoltage(m protocol.Message) (float32, error) {
 		return -1, errors.New("message does not have solar voltage reading")
 	}
 
-	if m.Data[3] == 0xFF {
+	raw := (uint16(m.Data[3]) << 2) | uint16(m.Data[4]>>6)
+	if raw == 0x3FF {
 		return -1, errors.New("no sensor")
 	}
 
-	solarVoltage := float32((m.Data[3]<<2)|((m.Data[4]&0xC0)>>6)) / 300.0
-	return solarVoltage, nil
+	return float32(raw) / 300.0, nil
 }

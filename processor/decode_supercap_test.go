@@ -146,3 +146,61 @@ func TestBatteryDatumPopulatesIsLow(t *testing.T) {
 	assert.NotNil(t, batteryOk, "Battery datum should be populated")
 	assert.False(t, batteryOk.IsLow, "IsLow should be false")
 }
+
+
+func TestDecodeSupercap(t *testing.T) {
+	testDecodeVoltage(t, DecodeSupercap,
+		[]byte{0x20, 0x00, 0xDE, 0xD4, 0xC1, 0x85, 0x62, 0x4D},
+		851, "message does not have supercap")
+}
+
+func testDecodeVoltage(t *testing.T, decode func(protocol.Message) (float32, error), sample []byte, sampleCounts int, wrongType string) {
+	t.Helper()
+
+	readings := []struct {
+		name   string
+		byte3  byte
+		byte4  byte
+		counts int
+	}{
+		{"zero_with_unrelated_bits_set", 0x00, 0x3F, 0},
+		{"last_count_before_overflow", 0x3F, 0xC0, 255},
+		{"bit_eight", 0x40, 0x00, 256},
+		{"bit_nine", 0x80, 0x00, 512},
+		{"both_upper_bits", 0xC0, 0x00, 768},
+		{"ff_high_byte_low_bits_zero", 0xFF, 0x3F, 1020},
+		{"ff_high_byte_low_bits_one", 0xFF, 0x7F, 1021},
+		{"highest_valid_count", 0xFF, 0xBF, 1022},
+	}
+
+	t.Run("packet_analysis_sample", func(t *testing.T) {
+		voltage, err := decode(createMessage(sample))
+		assert.NoError(t, err)
+		assert.Equal(t, float32(sampleCounts)/300, voltage)
+	})
+
+	for _, reading := range readings {
+		t.Run(reading.name, func(t *testing.T) {
+			data := []byte{sample[0], 0, 0, reading.byte3, reading.byte4, 0, 0, 0}
+			voltage, err := decode(createMessage(data))
+			assert.NoError(t, err)
+			assert.Equal(t, float32(reading.counts)/300, voltage)
+		})
+	}
+
+	t.Run("no_sensor", func(t *testing.T) {
+		for _, byte4 := range []byte{0xC0, 0xFF} {
+			data := []byte{sample[0], 0, 0, 0xFF, byte4, 0, 0, 0}
+			voltage, err := decode(createMessage(data))
+			assert.EqualError(t, err, "no sensor", "byte 4 = 0x%02X", byte4)
+			assert.Equal(t, float32(-1), voltage, "byte 4 = 0x%02X", byte4)
+		}
+	})
+
+	t.Run("wrong_message_type", func(t *testing.T) {
+		data := []byte{0xA0, 0, 0, 0xFF, 0xC0, 0, 0, 0}
+		voltage, err := decode(createMessage(data))
+		assert.EqualError(t, err, wrongType)
+		assert.Equal(t, float32(-1), voltage)
+	})
+}
