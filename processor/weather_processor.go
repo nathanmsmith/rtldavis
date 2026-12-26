@@ -180,18 +180,15 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 		}
 
 	case 0x03:
-		counts, err := DecodeBackupBattery(message)
+		voltage, err := DecodeBackupBattery(message)
 		if err == nil {
-			// Applying the Vue power scale to the backup battery is provisional. See PACKET_ANALYSIS.md.
-			voltage := float32(counts) / 300.0
 			wp.data.BackupBattery = &BackupBatteryDatum{
 				Voltage:    voltage,
-				RawCounts:  counts,
 				IsLow:      message.BatteryLow,
 				ReceivedAt: message.ReceivedAt,
 				RawMessage: bytesToSpacedHex(message.Data),
 			}
-			slog.Info("Saved probable backup battery reading", "voltage", voltage, "raw_counts", counts, "backup_battery_low", message.BatteryLow)
+			slog.Info("Saved probable backup battery reading", "voltage", voltage, "backup_battery_low", message.BatteryLow)
 		} else {
 			slog.Error("Could not decode backup battery reading", "error", err)
 		}
