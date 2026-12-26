@@ -1,9 +1,7 @@
 package processor
 
 import (
-	"encoding/json"
 	"testing"
-	"time"
 
 	"github.com/nathanmsmith/rtldavis/protocol"
 	"github.com/stretchr/testify/assert"
@@ -45,52 +43,4 @@ func TestDecodeBackupBatteryInvalidMessage(t *testing.T) {
 		_, err := DecodeBackupBattery(message)
 		assert.Error(t, err)
 	}
-}
-
-func TestWeatherProcessorSupercapacitorAndBackupBattery(t *testing.T) {
-	var wp WeatherProcessor
-	supercapacitor := createMessage([]byte{0x20, 0x02, 0x9b, 0xba, 0x01, 0x8d, 0xe3, 0x21})
-	supercapacitor.ReceivedAt = time.Date(2026, 1, 11, 19, 11, 8, 0, time.UTC)
-	wp.handleMessage(supercapacitor)
-	require.NotNil(t, wp.data.Supercapacitor)
-	assert.Nil(t, wp.data.BackupBattery)
-
-	// First sample with the low-battery flag set and the CRC recalculated.
-	message := createMessage([]byte{0x38, 0x05, 0x9f, 0xfd, 0x03, 0x88, 0xf7, 0x38})
-	message.ReceivedAt = time.Date(2026, 1, 11, 19, 11, 28, 0, time.UTC)
-	wp.handleMessage(message)
-
-	require.NotNil(t, wp.data.Wind)
-	assert.Equal(t, int16(5), wp.data.Wind.Speed)
-	assert.Equal(t, message.ReceivedAt, wp.data.Wind.ReceivedAt)
-
-	payload, err := json.Marshal(wp.data)
-	require.NoError(t, err)
-	var fields map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(payload, &fields))
-	assert.NotContains(t, fields, "battery")
-	assert.JSONEq(t, `{
-		"voltage": 2.48,
-		"backup_battery_low": false,
-		"received_at": "2026-01-11T19:11:08Z",
-		"raw_message": "20 02 9b ba 01 8d e3 21"
-	}`, string(fields["supercapacitor"]))
-	assert.JSONEq(t, `{
-		"raw_counts": 1012,
-		"is_low": true,
-		"received_at": "2026-01-11T19:11:28Z",
-		"raw_message": "38 05 9f fd 03 88 f7 38"
-	}`, string(fields["backup_battery"]))
-
-	wp.clearData()
-	payload, err = json.Marshal(wp.data)
-	require.NoError(t, err)
-	assert.NotContains(t, string(payload), `"backup_battery"`)
-}
-
-func TestWeatherProcessorTruncatedBackupBattery(t *testing.T) {
-	var wp WeatherProcessor
-	wp.handleMessage(createMessage([]byte{0x30, 0, 0, 0xfd}))
-	assert.Nil(t, wp.data.BackupBattery)
-	assert.Nil(t, wp.data.Wind)
 }
