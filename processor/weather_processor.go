@@ -221,10 +221,16 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 
 	// Wind gust (every 50 seconds)
 	case 0x09:
-		gust, err := DecodeWindGust(message)
+		speed, intervalsAgo, directionSector, err := DecodeWindGust(message)
 		if err == nil {
-			wp.data.WindGust = gust
-			slog.Info("Saved wind gust data, will send soon", "speed", gust.Speed, "intervals_ago", gust.IntervalsAgo, "direction_sector", gust.DirectionSector)
+			wp.data.WindGust = &WindGustDatum{
+				Speed:           speed,
+				IntervalsAgo:    intervalsAgo,
+				DirectionSector: directionSector,
+				ReceivedAt:      message.ReceivedAt,
+				RawMessage:      bytesToSpacedHex(message.Data),
+			}
+			slog.Info("Saved wind gust data, will send soon", "speed", speed, "intervals_ago", intervalsAgo, "direction_sector", directionSector)
 		} else {
 			slog.Error("Could not decode wind gust from packet", "error", err)
 		}
