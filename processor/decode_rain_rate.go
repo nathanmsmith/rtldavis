@@ -7,7 +7,7 @@ import (
 	"github.com/nathanmsmith/rtldavis/protocol"
 )
 
-// DecodeRainRate returns inches per hour for a North American 0.01-inch spoon.
+// DecodeRainRate returns seconds between tips, or zero for a dry reading.
 func DecodeRainRate(m protocol.Message) (float32, error) {
 	slog.Info("Rain rate reading received", "raw_byte_data", bytesToSpacedHex(m.Data))
 	if GetMessageType(m) != 0x05 {
@@ -22,19 +22,18 @@ func DecodeRainRate(m protocol.Message) (float32, error) {
 	// Byte 3:  T T T T T T T T
 	// Byte 4:  ? R T T ? ? ? ?
 
-	rawRainRate := (uint16(m.Data[4]&0x30) << 4) | uint16(m.Data[3])
-	switch rawRainRate {
+	rawInterval := (uint16(m.Data[4]&0x30) << 4) | uint16(m.Data[3])
+	switch rawInterval {
 	case 0x3FF:
 		return 0, nil
 	case 0:
 		return -1, errors.New("rain tip interval is zero")
 	}
 
-	seconds := float32(rawRainRate)
+	seconds := float32(rawInterval)
 	if m.Data[4]&0x40 == 0 {
 		seconds /= 16
 	}
 
-	const inchesPerTip = 0.01
-	return 3600 * inchesPerTip / seconds, nil
+	return seconds, nil
 }

@@ -9,57 +9,57 @@ import (
 func TestDecodeRainRateDry(t *testing.T) {
 	message := createMessage([]byte{0x50, 0, 0xec, 0xff, 0x71, 0x0c, 0x8e, 0xcb})
 
-	rate, err := DecodeRainRate(message)
+	seconds, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.Zero(t, rate)
+	assert.Zero(t, seconds)
 }
 
 func TestDecodeRainRate511Seconds(t *testing.T) {
 	message := createMessage([]byte{0x50, 6, 0x23, 0xff, 0x51, 0x0c, 0x22, 0xe2})
 
-	rate, err := DecodeRainRate(message)
+	seconds, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.Equal(t, float32(0.01*3600/511), rate)
+	assert.Equal(t, float32(511), seconds)
 }
 
 func TestDecodeRainRate28Point75Seconds(t *testing.T) {
 	message := createMessage([]byte{0x50, 8, 0x25, 0xcc, 0x13, 2, 0xdc, 0x46})
 
-	rate, err := DecodeRainRate(message)
+	seconds, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.Equal(t, float32(0.01*3600/28.75), rate)
+	assert.Equal(t, float32(28.75), seconds)
 }
 
 func TestDecodeRainRate255Seconds(t *testing.T) {
 	message := createMessage([]byte{0x50, 0, 0, 0xff, 0x40})
 
-	rate, err := DecodeRainRate(message)
+	seconds, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.Equal(t, float32(0.01*3600/255), rate)
+	assert.Equal(t, float32(255), seconds)
 }
 
 func TestDecodeRainRate256Seconds(t *testing.T) {
 	message := createMessage([]byte{0x50, 0, 0, 0, 0x50})
 
-	rate, err := DecodeRainRate(message)
+	seconds, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.Equal(t, float32(0.01*3600/256), rate)
+	assert.Equal(t, float32(256), seconds)
 }
 
 func TestDecodeRainRate767Seconds(t *testing.T) {
 	message := createMessage([]byte{0x50, 0, 0, 0xff, 0x60})
 
-	rate, err := DecodeRainRate(message)
+	seconds, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.Equal(t, float32(0.01*3600/767), rate)
+	assert.Equal(t, float32(767), seconds)
 }
 
 func TestDecodeRainRate1022Seconds(t *testing.T) {
 	message := createMessage([]byte{0x50, 0, 0, 0xfe, 0x70})
 
-	rate, err := DecodeRainRate(message)
+	seconds, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.Equal(t, float32(0.01*3600/1022), rate)
+	assert.Equal(t, float32(1022), seconds)
 }
 
 func TestDecodeRainRateZeroIntervalInSeconds(t *testing.T) {
