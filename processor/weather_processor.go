@@ -19,6 +19,14 @@ type WindDatum struct {
 	RawMessage string    `json:"raw_message"`
 }
 
+type WindGustDatum struct {
+	Speed           int16     `json:"speed"`
+	IntervalsAgo    uint8     `json:"intervals_ago"`
+	DirectionSector uint8     `json:"direction_sector"`
+	ReceivedAt      time.Time `json:"received_at"`
+	RawMessage      string    `json:"raw_message"`
+}
+
 type TemperatureDatum struct {
 	Value      float32   `json:"value"`
 	ReceivedAt time.Time `json:"received_at"`
@@ -59,6 +67,7 @@ type SolarDatum struct {
 type WeatherDatum struct {
 	Temperature *TemperatureDatum `json:"temperature"`
 	Wind        *WindDatum        `json:"wind"`
+	WindGust    *WindGustDatum    `json:"wind_gust"`
 	RainRate    *RainRateDatum    `json:"rain_rate"`
 	Rainfall    *RainfallDatum    `json:"rainfall"`
 	Humidity    *HumidityDatum    `json:"humidity"`
@@ -210,7 +219,21 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 			slog.Error("Could not decode temperature from packet", "error", err)
 		}
 
-	// gust speed Msg-ID 0x9 (every 50 seconds):
+	// Wind gust (every 50 seconds)
+	case 0x09:
+		speed, intervalsAgo, directionSector, err := DecodeWindGust(message)
+		if err == nil {
+			wp.data.WindGust = &WindGustDatum{
+				Speed:           speed,
+				IntervalsAgo:    intervalsAgo,
+				DirectionSector: directionSector,
+				ReceivedAt:      message.ReceivedAt,
+				RawMessage:      bytesToSpacedHex(message.Data),
+			}
+			slog.Info("Saved wind gust data, will send soon", "speed", speed, "intervals_ago", intervalsAgo, "direction_sector", directionSector)
+		} else {
+			slog.Error("Could not decode wind gust from packet", "error", err)
+		}
 
 	// Humidity (every 50 seconds)
 	case 0x0A:
