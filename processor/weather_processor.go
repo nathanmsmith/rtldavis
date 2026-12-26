@@ -51,8 +51,15 @@ type RainfallDatum struct {
 	RawMessage  string    `json:"raw_message"`
 }
 
-type BatteryDatum struct {
-	Voltage    float32   `json:"voltage"`
+type SupercapacitorDatum struct {
+	Voltage          float32   `json:"voltage"`
+	BackupBatteryLow bool      `json:"backup_battery_low"`
+	ReceivedAt       time.Time `json:"received_at"`
+	RawMessage       string    `json:"raw_message"`
+}
+
+type BackupBatteryDatum struct {
+	RawCounts  uint16    `json:"raw_counts"`
 	IsLow      bool      `json:"is_low"`
 	ReceivedAt time.Time `json:"received_at"`
 	RawMessage string    `json:"raw_message"`
@@ -72,8 +79,9 @@ type WeatherDatum struct {
 	Rainfall    *RainfallDatum    `json:"rainfall"`
 	Humidity    *HumidityDatum    `json:"humidity"`
 
-	Battery *BatteryDatum `json:"battery"`
-	Solar   *SolarDatum   `json:"solar"`
+	Supercapacitor *SupercapacitorDatum `json:"supercapacitor"`
+	BackupBattery  *BackupBatteryDatum  `json:"backup_battery,omitempty"`
+	Solar          *SolarDatum          `json:"solar"`
 
 	SentAt time.Time `json:"sent_at"`
 }
@@ -143,6 +151,11 @@ func (wp *WeatherProcessor) processMessages() {
 }
 
 func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
+	// Wind direction uses byte 4 even before the sensor-specific decoder runs.
+	if len(message.Data) < 5 {
+		slog.Error("Message too short for wind data", "raw_message", bytesToSpacedHex(message.Data))
+		return
+	}
 	msgType := GetMessageType(message)
 	slog.Info("Processing message", "raw_message", bytesToSpacedHex(message.Data), "message_type", msgType)
 
@@ -151,19 +164,32 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 
 	switch msgType {
 
-	// Super capacitor voltage
 	case 0x02:
-		voltage, err := DecodeSupercap(message)
+		voltage, err := DecodeSupercapacitor(message)
 		if err == nil {
-			wp.data.Battery = &BatteryDatum{
-				Voltage:    voltage,
+			wp.data.Supercapacitor = &SupercapacitorDatum{
+				Voltage:          voltage,
+				BackupBatteryLow: message.BatteryLow,
+				ReceivedAt:       message.ReceivedAt,
+				RawMessage:       bytesToSpacedHex(message.Data),
+			}
+			slog.Info("Saved supercapacitor reading", "voltage", voltage, "backup_battery_low", message.BatteryLow)
+		} else {
+			slog.Error("Could not decode supercapacitor voltage", "error", err)
+		}
+
+	case 0x03:
+		counts, err := DecodeBackupBattery(message)
+		if err == nil {
+			wp.data.BackupBattery = &BackupBatteryDatum{
+				RawCounts:  counts,
 				IsLow:      message.BatteryLow,
 				ReceivedAt: message.ReceivedAt,
 				RawMessage: bytesToSpacedHex(message.Data),
 			}
-			slog.Info("Saved super capacitor data, will send soon", "voltage", voltage, "battery_low", message.BatteryLow)
+			slog.Info("Saved probable backup battery reading", "raw_counts", counts, "backup_battery_low", message.BatteryLow)
 		} else {
-			slog.Error("Could not decode temperature from packet", "error", err)
+			slog.Error("Could not decode backup battery reading", "error", err)
 		}
 
 	// UV Index

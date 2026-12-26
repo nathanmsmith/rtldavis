@@ -28,7 +28,7 @@ func DecodeSolarVoltage(m protocol.Message) (float32, error) {
 
 	// In sample-log.txt, 70 08 9a 05 c1 8e 57 56 encodes 23 counts.
 	// The top two bits of byte 4 supply the low two bits of the reading.
-	raw := (uint16(m.Data[3]) << 2) | uint16(m.Data[4]>>6)
+	raw := powerCounts(m)
 	if raw == 0x3FF {
 		return -1, errors.New("no sensor")
 	}

@@ -26,3 +26,8 @@ import (
 func GetMessageType(m protocol.Message) byte {
 	return (m.Data[0] >> 4) & 0x0F
 }
+
+// Vue power messages use byte 3 and the two most significant bits of byte 4.
+func powerCounts(m protocol.Message) uint16 {
+	return uint16(m.Data[3])<<2 | uint16(m.Data[4]>>6)
+}
