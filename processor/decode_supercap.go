@@ -7,7 +7,7 @@ import (
 	"github.com/nathanmsmith/rtldavis/protocol"
 )
 
-// Decode the voltage of the super capacitor ("SuperCap").
+// DecodeSupercap returns the supercapacitor voltage in volts.
 // From Dekay:
 // > The Supercap is a "super" capacitor that stores excess
 // > energy from the ISS solar cell during the day, which is
@@ -34,7 +34,12 @@ func DecodeSupercap(m protocol.Message) (float32, error) {
 		return -1, errors.New("message does not have supercap")
 	}
 
-	voltage := float32((m.Data[3]<<2)|((m.Data[4]&0xC0)>>6)) / 300.0
+	// In sample-log.txt, 20 02 9b ba 01 8d e3 21 encodes 744 counts (2.48 V).
+	// Widen byte 3 before shifting so the full 10-bit reading fits.
+	raw := (uint16(m.Data[3]) << 2) | uint16(m.Data[4]>>6)
+	if raw == 0x3FF {
+		return -1, errors.New("no sensor")
+	}
 
-	return voltage, nil
+	return float32(raw) / 300.0, nil
 }
