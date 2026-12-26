@@ -32,9 +32,9 @@ type HumidityDatum struct {
 }
 
 type RainRateDatum struct {
-	InchesPerHour float32   `json:"inches_per_hour"`
-	ReceivedAt    time.Time `json:"received_at"`
-	RawMessage    string    `json:"raw_message"`
+	SecondsBetweenTips float32   `json:"seconds_between_tips"`
+	ReceivedAt         time.Time `json:"received_at"`
+	RawMessage         string    `json:"raw_message"`
 }
 
 type RainfallDatum struct {
@@ -164,16 +164,16 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 
 	// Rain Rate
 	case 0x05:
-		inchesPerHour, err := DecodeRainRate(message)
+		secondsBetweenTips, err := DecodeRainRate(message)
 		if err == nil {
 			wp.data.RainRate = &RainRateDatum{
-				InchesPerHour: inchesPerHour,
-				ReceivedAt:    message.ReceivedAt,
-				RawMessage:    bytesToSpacedHex(message.Data),
+				SecondsBetweenTips: secondsBetweenTips,
+				ReceivedAt:         message.ReceivedAt,
+				RawMessage:         bytesToSpacedHex(message.Data),
 			}
-			slog.Info("Saved rain rate data, will send soon", "inchesPerHour", inchesPerHour)
+			slog.Info("Saved rain rate data, will send soon", "secondsBetweenTips", secondsBetweenTips)
 		} else {
-			slog.Error("Could not decode temperature from packet", "error", err)
+			slog.Error("Could not decode rain rate from packet", "error", err)
 		}
 
 	case 0x06:
