@@ -11,7 +11,7 @@ func TestDecodeRainRateDry(t *testing.T) {
 
 	rate, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.InDelta(t, 0, rate, 0.000001)
+	assert.Zero(t, rate)
 }
 
 func TestDecodeRainRate511Seconds(t *testing.T) {
@@ -19,7 +19,7 @@ func TestDecodeRainRate511Seconds(t *testing.T) {
 
 	rate, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.InDelta(t, 36.0/511, rate, 0.000001)
+	assert.Equal(t, float32(0.01*3600/511), rate)
 }
 
 func TestDecodeRainRate28Point75Seconds(t *testing.T) {
@@ -27,7 +27,7 @@ func TestDecodeRainRate28Point75Seconds(t *testing.T) {
 
 	rate, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.InDelta(t, 36.0/28.75, rate, 0.000001)
+	assert.Equal(t, float32(0.01*3600/28.75), rate)
 }
 
 func TestDecodeRainRate255Seconds(t *testing.T) {
@@ -35,7 +35,7 @@ func TestDecodeRainRate255Seconds(t *testing.T) {
 
 	rate, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.InDelta(t, 36.0/255, rate, 0.000001)
+	assert.Equal(t, float32(0.01*3600/255), rate)
 }
 
 func TestDecodeRainRate256Seconds(t *testing.T) {
@@ -43,7 +43,7 @@ func TestDecodeRainRate256Seconds(t *testing.T) {
 
 	rate, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.InDelta(t, 36.0/256, rate, 0.000001)
+	assert.Equal(t, float32(0.01*3600/256), rate)
 }
 
 func TestDecodeRainRate767Seconds(t *testing.T) {
@@ -51,7 +51,7 @@ func TestDecodeRainRate767Seconds(t *testing.T) {
 
 	rate, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.InDelta(t, 36.0/767, rate, 0.000001)
+	assert.Equal(t, float32(0.01*3600/767), rate)
 }
 
 func TestDecodeRainRate1022Seconds(t *testing.T) {
@@ -59,7 +59,7 @@ func TestDecodeRainRate1022Seconds(t *testing.T) {
 
 	rate, err := DecodeRainRate(message)
 	assert.NoError(t, err)
-	assert.InDelta(t, 36.0/1022, rate, 0.000001)
+	assert.Equal(t, float32(0.01*3600/1022), rate)
 }
 
 func TestDecodeRainRateZeroIntervalInSeconds(t *testing.T) {
