@@ -7,9 +7,7 @@ import (
 	"github.com/nathanmsmith/rtldavis/protocol"
 )
 
-//     # message example:
-//     # 70 01 F5 CE 43 86 58 E2
-
+// DecodeSolarVoltage returns the solar panel voltage in volts.
 func DecodeSolarVoltage(m protocol.Message) (float32, error) {
 	// The Davis Vantage Pro has a UV Index (0x04) and Solar Voltage (0x06) sensor.
 	// Dekay has documented both here: https://github.com/dekay/im-me/blob/master/pocketwx/src/protocol.txt
@@ -28,6 +26,8 @@ func DecodeSolarVoltage(m protocol.Message) (float32, error) {
 		return -1, errors.New("message does not have solar voltage reading")
 	}
 
+	// In sample-log.txt, 70 08 9a 05 c1 8e 57 56 encodes 23 counts.
+	// The top two bits of byte 4 supply the low two bits of the reading.
 	raw := (uint16(m.Data[3]) << 2) | uint16(m.Data[4]>>6)
 	if raw == 0x3FF {
 		return -1, errors.New("no sensor")
