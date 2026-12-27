@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestDecodeSupercap(t *testing.T) {
+func TestDecodeSupercapacitor(t *testing.T) {
 	tests := []struct {
 		name     string
 		packet   []byte
@@ -33,7 +33,7 @@ func TestDecodeSupercap(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			voltage, err := DecodeSupercap(createMessage(tt.packet))
+			voltage, err := DecodeSupercapacitor(createMessage(tt.packet))
 
 			assert.NoError(t, err)
 			assert.Equal(t, tt.expected, voltage)
@@ -41,20 +41,20 @@ func TestDecodeSupercap(t *testing.T) {
 	}
 }
 
-func TestDecodeSupercapNoSensor(t *testing.T) {
+func TestDecodeSupercapacitorNoSensor(t *testing.T) {
 	for _, byte4 := range []byte{0xc0, 0xff} {
 		message := createMessage([]byte{0x20, 0, 0, 0xff, byte4})
-		voltage, err := DecodeSupercap(message)
+		voltage, err := DecodeSupercapacitor(message)
 
 		assert.EqualError(t, err, "no sensor", "byte 4 = 0x%02x", byte4)
 		assert.Equal(t, float32(-1), voltage)
 	}
 }
 
-func TestDecodeSupercapInvalidMessage(t *testing.T) {
+func TestDecodeSupercapacitorInvalidMessage(t *testing.T) {
 	message := createMessage([]byte{0x70, 0, 0, 0xff, 0xc0})
-	voltage, err := DecodeSupercap(message)
+	voltage, err := DecodeSupercapacitor(message)
 
-	assert.EqualError(t, err, "message does not have supercap")
+	assert.EqualError(t, err, "message does not have a supercapacitor reading")
 	assert.Equal(t, float32(-1), voltage)
 }

@@ -51,7 +51,13 @@ type RainfallDatum struct {
 	RawMessage  string    `json:"raw_message"`
 }
 
-type BatteryDatum struct {
+type SupercapacitorDatum struct {
+	Voltage    float32   `json:"voltage"`
+	ReceivedAt time.Time `json:"received_at"`
+	RawMessage string    `json:"raw_message"`
+}
+
+type BackupBatteryDatum struct {
 	Voltage    float32   `json:"voltage"`
 	IsLow      bool      `json:"is_low"`
 	ReceivedAt time.Time `json:"received_at"`
@@ -72,8 +78,9 @@ type WeatherDatum struct {
 	Rainfall    *RainfallDatum    `json:"rainfall"`
 	Humidity    *HumidityDatum    `json:"humidity"`
 
-	Battery *BatteryDatum `json:"battery"`
-	Solar   *SolarDatum   `json:"solar"`
+	Supercapacitor *SupercapacitorDatum `json:"supercapacitor"`
+	BackupBattery  *BackupBatteryDatum  `json:"backup_battery"`
+	Solar          *SolarDatum          `json:"solar"`
 
 	SentAt time.Time `json:"sent_at"`
 }
@@ -151,19 +158,31 @@ func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
 
 	switch msgType {
 
-	// Super capacitor voltage
 	case 0x02:
-		voltage, err := DecodeSupercap(message)
+		voltage, err := DecodeSupercapacitor(message)
 		if err == nil {
-			wp.data.Battery = &BatteryDatum{
+			wp.data.Supercapacitor = &SupercapacitorDatum{
+				Voltage:    voltage,
+				ReceivedAt: message.ReceivedAt,
+				RawMessage: bytesToSpacedHex(message.Data),
+			}
+			slog.Info("Saved supercapacitor reading", "voltage", voltage, "backup_battery_low", message.BatteryLow)
+		} else {
+			slog.Error("Could not decode supercapacitor voltage", "error", err)
+		}
+
+	case 0x03:
+		voltage, err := DecodeBackupBattery(message)
+		if err == nil {
+			wp.data.BackupBattery = &BackupBatteryDatum{
 				Voltage:    voltage,
 				IsLow:      message.BatteryLow,
 				ReceivedAt: message.ReceivedAt,
 				RawMessage: bytesToSpacedHex(message.Data),
 			}
-			slog.Info("Saved super capacitor data, will send soon", "voltage", voltage, "battery_low", message.BatteryLow)
+			slog.Info("Saved probable backup battery reading", "voltage", voltage, "backup_battery_low", message.BatteryLow)
 		} else {
-			slog.Error("Could not decode temperature from packet", "error", err)
+			slog.Error("Could not decode backup battery reading", "error", err)
 		}
 
 	// UV Index
@@ -367,24 +386,3 @@ func (bp *WeatherProcessor) Stop() {
 		transport.CloseIdleConnections()
 	}
 }
-
-// func main() {
-// 	// Example usage
-// 	processor := NewBatchProcessor(
-// 		"http://example.com/api/batch",
-// 		5*time.Second, // Send every 5 seconds
-// 		100,           // or when batch size reaches 100
-// 	)
-//
-// 	// Example of adding messages
-// 	go func() {
-// 		for i := 0; i < 1000; i++ {
-// 			processor.AddMessage("test message")
-// 			time.Sleep(100 * time.Millisecond)
-// 		}
-// 	}()
-//
-// 	// Run for a minute then stop
-// 	time.Sleep(1 * time.Minute)
-// 	processor.Stop()
-// }
