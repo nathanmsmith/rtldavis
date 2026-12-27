@@ -6,8 +6,6 @@ import (
 	"github.com/nathanmsmith/rtldavis/protocol"
 )
 
-// DecodeBackupBattery preserves the full 10-bit reading, including 0x3ff.
-// The meaning of 0x3ff for type 3 is still uncertain. See PACKET_ANALYSIS.md.
 func DecodeBackupBattery(m protocol.Message) (float32, error) {
 	if GetMessageType(m) != 0x03 {
 		return 0, errors.New("message does not have a backup battery reading")
