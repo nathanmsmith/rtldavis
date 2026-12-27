@@ -150,11 +150,6 @@ func (wp *WeatherProcessor) processMessages() {
 }
 
 func (wp *WeatherProcessor) handleMessage(message protocol.Message) {
-	// Wind direction uses byte 4 even before the sensor-specific decoder runs.
-	if len(message.Data) < 5 {
-		slog.Error("Message too short for wind data", "raw_message", bytesToSpacedHex(message.Data))
-		return
-	}
 	msgType := GetMessageType(message)
 	slog.Info("Processing message", "raw_message", bytesToSpacedHex(message.Data), "message_type", msgType)
 
