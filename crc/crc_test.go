@@ -18,6 +18,21 @@ var crcs = []CRC{
 	{"CCITT", 0xFFFF, 0x1021, 0x1D0F, Table{}},
 }
 
+func TestNewCRC(t *testing.T) {
+	for _, want := range crcs {
+		t.Run(want.Name, func(t *testing.T) {
+			got := NewCRC(want.Name, want.Init, want.Poly, want.Residue)
+
+			if got.Name != want.Name || got.Init != want.Init || got.Poly != want.Poly || got.Residue != want.Residue {
+				t.Errorf("NewCRC() = %v, want %v", got, want)
+			}
+			if got.tbl != NewTable(want.Poly) {
+				t.Errorf("NewCRC() initialized the wrong lookup table for polynomial 0x%04X", want.Poly)
+			}
+		})
+	}
+}
+
 func TestIdentity(t *testing.T) {
 	for _, crc := range crcs {
 		t.Logf("%+v\n", crc)
