@@ -85,8 +85,7 @@ type WeatherDatum struct {
 	SentAt time.Time `json:"sent_at"`
 }
 
-// POSTs weather data to a server every N seconds
-// or when all data is collected.
+// WeatherProcessor periodically uploads the latest readings from each sensor.
 type WeatherProcessor struct {
 	data        WeatherDatum
 	mutex       sync.Mutex
@@ -129,12 +128,16 @@ func NewWeatherProcessor(serverURL string, apiKey string, interval time.Duration
 }
 
 func (wp *WeatherProcessor) hasSomeDataFields() bool {
-	return wp.data.Temperature != nil
+	return wp.data.Temperature != nil ||
+		wp.data.Wind != nil ||
+		wp.data.WindGust != nil ||
+		wp.data.RainRate != nil ||
+		wp.data.Rainfall != nil ||
+		wp.data.Humidity != nil ||
+		wp.data.Supercapacitor != nil ||
+		wp.data.BackupBattery != nil ||
+		wp.data.Solar != nil
 }
-
-// func (wp *WeatherProcessor) hasAllDataFields() bool {
-// 	return wp.data.Temperature != nil
-// }
 
 func (wp *WeatherProcessor) processMessages() {
 	for {
@@ -305,9 +308,7 @@ func (bp *WeatherProcessor) sendDataPeriodically() {
 		select {
 		case <-ticker.C:
 			bp.mutex.Lock()
-			if bp.hasSomeDataFields() {
-				bp.sendData()
-			}
+			bp.sendData()
 			bp.mutex.Unlock()
 		case <-bp.done:
 			return
@@ -372,14 +373,10 @@ func (wp *WeatherProcessor) AddMessage(message protocol.Message) {
 func (bp *WeatherProcessor) Stop() {
 	close(bp.done)
 
-	// Send any remaining messages
-	func() {
-		bp.mutex.Lock()
-		defer bp.mutex.Unlock()
-		if bp.hasSomeDataFields() {
-			bp.sendData()
-		}
-	}()
+	// Send any remaining readings.
+	bp.mutex.Lock()
+	bp.sendData()
+	bp.mutex.Unlock()
 
 	// Close any idle connections
 	if transport, ok := bp.httpClient.Transport.(*http.Transport); ok {
