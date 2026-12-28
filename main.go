@@ -127,7 +127,12 @@ var (
 	testNumber      int
 )
 
-func init() {
+func uploadFlags(fs *flag.FlagSet) (serverURL, key *string) {
+	return fs.String("gs", "", "decode packets and send to server"),
+		fs.String("ak", "", "api key for sending data to server (default $RTLDAVIS_API_KEY)")
+}
+
+func parseSettings() {
 	var (
 		tr          int
 		mask        int
@@ -155,8 +160,7 @@ func init() {
 	verbose = flag.Bool("v", false, "emit verbose debug messages")
 	disableAfc = flag.Bool("noafc", false, "disable any AFC")
 	deviceString = flag.String("d", "0", "device serial number or device index")
-	serverSrv = flag.String("gs", "", "decode packets and send to server server")
-	apiKey = flag.String("ak", "", "api key for sending data to server (default $RTLDAVIS_API_KEY)")
+	serverSrv, apiKey = uploadFlags(flag.CommandLine)
 	flag.BoolVar(&showVersion, "version", false, "print version and exit")
 
 	flag.Parse()
@@ -202,7 +206,16 @@ func init() {
 
 }
 
+func newUploader(serverURL, key string) *processor.WeatherProcessor {
+	if serverURL == "" {
+		return nil
+	}
+	return processor.NewWeatherProcessor(serverURL, key, 5*time.Second, 100)
+}
+
 func main() {
+	parseSettings()
+
 	// var sdrIndex int
 	p := protocol.NewParser(14, *transmitterFreq)
 	p.Cfg.Log()
@@ -330,12 +343,7 @@ func main() {
 		}
 	}()
 
-	processor := processor.NewWeatherProcessor(
-		*serverSrv,
-		*apiKey,
-		5*time.Second, // Send every 5 seconds
-		100,           // or when batch size reaches 100
-	)
+	uploader := newUploader(*serverSrv, *apiKey)
 
 	defer func() {
 		// First, cancel async reading to stop the goroutine
@@ -351,8 +359,10 @@ func main() {
 		out.Close()
 		in.Close()
 
-		// Stop the processor and send final data
-		processor.Stop()
+		// Stop the processor and send final data.
+		if uploader != nil {
+			uploader.Stop()
+		}
 
 		// Finally close the device
 		dev.Close()
@@ -489,8 +499,8 @@ func main() {
 						if *undefined {
 							log.Printf("%02X %d %d %d %d %d msg.ID=%d undefined:%d",
 								msg.Data, chTotMsgs[0], chTotMsgs[1], chTotMsgs[2], chTotMsgs[3], totInit, msg.ID, idUndefs)
-						} else if serverSrv != nil {
-							processor.AddMessage(msg)
+						} else if uploader != nil {
+							uploader.AddMessage(msg)
 						} else {
 							log.Printf("%02X %d %d %d %d %d msg.ID=%d",
 								msg.Data, chTotMsgs[0], chTotMsgs[1], chTotMsgs[2], chTotMsgs[3], totInit, msg.ID)
