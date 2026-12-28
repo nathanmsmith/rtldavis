@@ -47,10 +47,9 @@ jobs:
     - name: Run unit tests
       run: go test -v -race -coverprofile=coverage.txt -covermode=atomic ./...
 
-    # - name: Upload coverage reports
-    #   uses: codecov/codecov-action@v4
-    #   with:
-    #     file: ./coverage.txt
-    #     flags: unittests
-    #     name: codecov-umbrella
-    #     fail_ci_if_error: false
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v7
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        files: ./coverage.txt
+        disable_search: true
