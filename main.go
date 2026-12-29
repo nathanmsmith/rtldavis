@@ -127,7 +127,11 @@ var (
 	testNumber      int
 )
 
-func init() {
+func validTransmitterMask(mask int) bool {
+	return mask > 0 && mask < 1<<maxTr
+}
+
+func parseFlags() {
 	var (
 		tr          int
 		mask        int
@@ -139,7 +143,7 @@ func init() {
 	log.SetFlags(log.Lmicroseconds)
 
 	// read program settings
-	flag.IntVar(&tr, "tr", 1, "transmitters to listen for: tr1=1, tr2=2, tr3=4, tr4=8, tr5=16 tr6=32, tr7=64, tr8=128")
+	flag.IntVar(&tr, "tr", 1, "transmitter mask (1-255): tr1=1, tr2=2, tr3=4, tr4=8, tr5=16 tr6=32, tr7=64, tr8=128")
 	flag.IntVar(&ex, "ex", 0, "extra loopPeriod time in msec")
 	flag.IntVar(&fc, "fc", 0, "frequency correction in Hz for all channels")
 	flag.IntVar(&ppm, "ppm", 0, "frequency correction of rtl dongle in ppm")
@@ -164,6 +168,12 @@ func init() {
 	if showVersion {
 		fmt.Println(version)
 		os.Exit(0)
+	}
+
+	if !validTransmitterMask(tr) {
+		fmt.Fprintf(os.Stderr, "invalid -tr %d: transmitter mask must be between 1 and %d\n", tr, (1<<maxTr)-1)
+		flag.Usage()
+		os.Exit(2)
 	}
 
 	// Prefer the environment so the key doesn't show up in the process list
@@ -203,6 +213,8 @@ func init() {
 }
 
 func main() {
+	parseFlags()
+
 	// var sdrIndex int
 	p := protocol.NewParser(14, *transmitterFreq)
 	p.Cfg.Log()
