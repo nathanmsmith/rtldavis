@@ -227,32 +227,20 @@ func (p *Parser) Parse(pkts []dsp.Packet) (msgs []Message) {
 		if p.Checksum(pkt.Data[2:]) != 0 {
 			continue
 		}
-		// Thanks to Steve Wormley for an improved calculation of freqError.
-		// Look at the packet's preamble to determine frequency error between
-		// transmitter and receiver.
-		// It should have equal ones and zeros so we should average out to 0
-		// Have to stride this at the same as symbol length
-		lower := pkt.Idx + 0*p.Cfg.SymbolLength
-		upper := pkt.Idx + 16*p.Cfg.SymbolLength
-		tail := p.Discriminated[lower:upper]
-		stride := lower % p.Cfg.SymbolLength
-		count := 0
+		// The balanced preamble cancels the two tones. Sample at the same
+		// symbol positions that the demodulator used to decode the packet.
+		preamble := p.Discriminated[pkt.Idx : pkt.Idx+p.Cfg.PreambleLength]
 		var mean float64
 		var discrim [16]float64
-		for i, sample := range tail {
-			if i%p.Cfg.SymbolLength == stride {
-				mean += sample
-				discrim[count] = sample
-				count++
-			}
+		for i := range discrim {
+			discrim[i] = preamble[i*p.Cfg.SymbolLength]
+			mean += discrim[i]
 		}
-		mean /= float64(count)
+		mean /= float64(len(discrim))
 		if Verbose {
-			log.Printf("m1: %f l: %d c: %d x: %.2f", mean, len(tail), count, discrim)
+			log.Printf("m1: %f l: %d c: %d x: %.2f", mean, len(preamble), len(discrim), discrim)
 		}
 
-		// The preamble is a set of 0 and 1 symbols, equal in number. The driminator's output is
-		// measured in radians.
 		freqerr := -int((mean * float64(p.Cfg.SampleRate)) / (2 * math.Pi))
 		msg := NewMessage(pkt)
 		msgs = append(msgs, msg)

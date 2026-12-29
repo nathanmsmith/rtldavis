@@ -159,7 +159,11 @@ func TestDemodulateAcrossBlocks(t *testing.T) {
 	previous := slices.Clone(d.Discriminated[cfg.BlockSize:])
 	pkts := d.Demodulate(samples[last:])
 	assert.Equal(t, samples, d.Raw)
-	assert.Equal(t, previous, d.Discriminated[:cfg.BlockSize])
+	require.Len(t, d.Discriminated, len(d.Quantized))
+	// Startup samples can be NaN, so compare their bit patterns.
+	for i, sample := range previous {
+		require.Equal(t, math.Float64bits(sample), math.Float64bits(d.Discriminated[i]), "sample %d", i)
+	}
 	require.Len(t, pkts, 1)
 	assert.Equal(t, packet, pkts[0].Data)
 	assert.GreaterOrEqual(t, pkts[0].Idx, start)
