@@ -95,7 +95,7 @@ func TestFrequencyCorrection(t *testing.T) {
 	p := NewParser(14, "EU")
 	p.SetHop(1, 0)
 	data := []byte{0x81, 0x00, 0x00, 0x59, 0x45, 0x00, 0xa3, 0xe6}
-	idx := p.Cfg.SymbolLength
+	idx := p.Cfg.SymbolLength + 3 // Start off the symbol grid.
 
 	// Bias the balanced preamble by 110.5 Hz so the measured error
 	// truncates to -110 Hz, away from a floating-point rounding boundary.
@@ -116,6 +116,44 @@ func TestFrequencyCorrection(t *testing.T) {
 	for i := 1; i <= 10; i++ {
 		require.Len(t, p.Parse([]dsp.Packet{wirePacket(idx, data)}), 1)
 		assert.Equal(t, -10+i, p.SetHop(1, 1).FreqCorr, "after %d zero-error readings", i)
+	}
+}
+
+func TestFrequencyErrorIgnoresSamplesAfterPacket(t *testing.T) {
+	for _, start := range []int{120, 138, 397} {
+		var want int
+		for _, tail := range []float64{0, -.35, .35} {
+			p := NewParser(14, "US")
+			data := wirePacket(0, []byte{0x80, 0x01, 0xb3, 0x1d, 0xf9, 0x07, 0xcc, 0xf0}).Data
+			// Generate FSK around -Fs/4, varying only the tone after the packet.
+			samples := make([]byte, p.Cfg.BufferLength*2)
+			phase := 0.0
+			for i := range p.Cfg.BufferLength {
+				s, c := math.Sincos(phase)
+				samples[i*2] = byte(128 + 100*c)
+				samples[i*2+1] = byte(128 + 100*s)
+				bit := (i - start) / p.Cfg.SymbolLength
+				step := -math.Pi / 8
+				if bit >= len(data)*8 {
+					step = tail
+				} else if i >= start && data[bit/8]&(0x80>>(bit%8)) != 0 {
+					step = math.Pi / 8
+				}
+				phase += step - math.Pi/2
+			}
+			var msgs []Message
+			for len(samples) > 0 {
+				msgs = append(msgs, p.Parse(p.Demodulate(samples[:p.Cfg.BlockSize2]))...)
+				samples = samples[p.Cfg.BlockSize2:]
+			}
+			require.Len(t, msgs, 1)
+			got := p.freqerrTrChList[msgs[0].ID][p.hopPattern[p.hopIdx]][0]
+			if tail == 0 {
+				want = got
+			} else {
+				assert.Equal(t, want, got, "packet start %d, tail %f", start, tail)
+			}
+		}
 	}
 }
 
