@@ -78,8 +78,9 @@ Usage of rtldavis:
         Default = -tr 1 (ID 0)
 
   -tf [tranceiver frequencies]
-        EU or US
-        Default = -tf EU
+        EU, US or NZ. Choose the band of your station, for example -tf EU for a European one.
+        On the wrong band, no packets are received.
+        Default = -tf US
 
   -ex [extra loop_delay in ms]
         In case a lot of messages are missed we might try to use the -ex parameter, like -ex 200
