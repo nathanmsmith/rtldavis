@@ -30,6 +30,26 @@ func TestDecodeTemperatureNoSensor(t *testing.T) {
 	assert.Equal(t, float32(-1.0), temp)
 }
 
+func TestDecodeTemperatureSigned(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		high, low byte
+		want      float32
+	}{
+		{"below zero", 0xF9, 0xC9, -10},
+		{"one tenth below", 0xFF, 0xF8, -0.1},
+		{"zero", 0x00, 0x08, 0},
+		{"one tenth above", 0x00, 0x18, 0.1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			message := createMessage([]byte{0x80, 0, 0, tc.high, tc.low, 0, 0, 0})
+			temp, err := DecodeTemperature(message)
+			assert.NoError(t, err)
+			assert.Equal(t, tc.want, temp)
+		})
+	}
+}
+
 func TestDecodeTemperature40Degrees(t *testing.T) {
 	message := createMessage([]byte{0x80, 0x01, 0xa2, 0x19, 0x89, 0x04, 0x45, 0x19})
 

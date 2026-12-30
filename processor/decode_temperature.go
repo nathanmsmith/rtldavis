@@ -42,6 +42,10 @@ func DecodeTemperature(m protocol.Message) (float32, error) {
 	if raw == 0x0FFC {
 		return -1, errors.New("no sensor")
 	}
+	// Sign-extend the 12-bit reading after checking the missing-sensor code.
+	if raw&0x800 != 0 {
+		raw -= 0x1000
+	}
 
 	temperature := float32(raw) / 10.0
 	return temperature, nil
